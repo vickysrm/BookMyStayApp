@@ -6,7 +6,7 @@ class RoomInventory {
 
     private HashMap<String, Integer> inventory;
 
-    // Constructor - initialize inventory
+
     public RoomInventory() {
         inventory = new HashMap<>();
     }
