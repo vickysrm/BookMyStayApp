@@ -1,169 +1,111 @@
 import java.util.*;
 
-// Reservation (from UC5)
-class Reservation {
-    private String guestName;
-    private String roomType;
+// Add-On Service (represents optional offering)
+class AddOnService {
+    private String serviceName;
+    private double cost;
 
-    public Reservation(String guestName, String roomType) {
-        this.guestName = guestName;
-        this.roomType = roomType;
+    public AddOnService(String serviceName, double cost) {
+        this.serviceName = serviceName;
+        this.cost = cost;
     }
 
-    public String getGuestName() {
-        return guestName;
+    public String getServiceName() {
+        return serviceName;
     }
 
-    public String getRoomType() {
-        return roomType;
-    }
-}
-
-// Inventory Service
-class RoomInventory {
-    private HashMap<String, Integer> inventory;
-
-    public RoomInventory() {
-        inventory = new HashMap<>();
+    public double getCost() {
+        return cost;
     }
 
-    public void addRoomType(String type, int count) {
-        inventory.put(type, count);
-    }
-
-    public int getAvailability(String type) {
-        return inventory.getOrDefault(type, 0);
-    }
-
-    public void decrementRoom(String type) {
-        int current = inventory.getOrDefault(type, 0);
-        if (current > 0) {
-            inventory.put(type, current - 1);
-        }
-    }
-
-    public void displayInventory() {
-        System.out.println("\n--- Current Inventory ---");
-        for (Map.Entry<String, Integer> entry : inventory.entrySet()) {
-            System.out.println(entry.getKey() + " : " + entry.getValue());
-        }
+    public void display() {
+        System.out.println(serviceName + " - ₹" + cost);
     }
 }
 
-// Booking Request Queue (FIFO)
-class BookingRequestQueue {
-    private Queue<Reservation> queue = new LinkedList<>();
+// Add-On Service Manager
+class AddOnServiceManager {
 
-    public void addRequest(Reservation r) {
-        queue.offer(r);
+    // Map<ReservationID, List of Services>
+    private HashMap<String, List<AddOnService>> serviceMap;
+
+    public AddOnServiceManager() {
+        serviceMap = new HashMap<>();
     }
 
-    public Reservation getNextRequest() {
-        return queue.poll(); // dequeue
+    // Add service to a reservation
+    public void addService(String reservationId, AddOnService service) {
+        serviceMap.putIfAbsent(reservationId, new ArrayList<>());
+        serviceMap.get(reservationId).add(service);
+
+        System.out.println("Added service '" + service.getServiceName() +
+                "' to Reservation ID: " + reservationId);
     }
 
-    public boolean isEmpty() {
-        return queue.isEmpty();
-    }
-}
+    // Display services for a reservation
+    public void displayServices(String reservationId) {
+        System.out.println("\n--- Services for Reservation ID: " + reservationId + " ---");
 
-// Booking Service (Core UC6 Logic)
-class BookingService {
+        List<AddOnService> services = serviceMap.get(reservationId);
 
-    private RoomInventory inventory;
-
-    // Track allocated room IDs globally (uniqueness)
-    private Set<String> allocatedRoomIds;
-
-    // Track room type → allocated room IDs
-    private HashMap<String, Set<String>> allocationMap;
-
-    private int idCounter = 1;
-
-    public BookingService(RoomInventory inventory) {
-        this.inventory = inventory;
-        allocatedRoomIds = new HashSet<>();
-        allocationMap = new HashMap<>();
-    }
-
-    // Generate unique room ID
-    private String generateRoomId(String type) {
-        String id;
-        do {
-            id = type.substring(0, 2).toUpperCase() + idCounter++;
-        } while (allocatedRoomIds.contains(id));
-
-        return id;
-    }
-
-    // Process booking request
-    public void processRequest(Reservation r) {
-        String type = r.getRoomType();
-
-        System.out.println("\nProcessing request for " + r.getGuestName());
-
-        // Step 1: Check availability
-        if (inventory.getAvailability(type) <= 0) {
-            System.out.println("Booking failed: No rooms available for " + type);
+        if (services == null || services.isEmpty()) {
+            System.out.println("No add-on services selected.");
             return;
         }
 
-        // Step 2: Generate unique room ID
-        String roomId = generateRoomId(type);
-
-        // Step 3: Store in global set (uniqueness)
-        allocatedRoomIds.add(roomId);
-
-        // Step 4: Map room type → allocated IDs
-        allocationMap.putIfAbsent(type, new HashSet<>());
-        allocationMap.get(type).add(roomId);
-
-        // Step 5: Update inventory immediately
-        inventory.decrementRoom(type);
-
-        // Step 6: Confirm reservation
-        System.out.println("Booking Confirmed!");
-        System.out.println("Guest: " + r.getGuestName());
-        System.out.println("Room Type: " + type);
-        System.out.println("Allocated Room ID: " + roomId);
+        for (AddOnService s : services) {
+            s.display();
+        }
     }
 
-    public void displayAllocations() {
-        System.out.println("\n--- Allocation Summary ---");
-        for (String type : allocationMap.keySet()) {
-            System.out.println(type + " Rooms: " + allocationMap.get(type));
+    // Calculate total additional cost
+    public double calculateTotalCost(String reservationId) {
+        List<AddOnService> services = serviceMap.get(reservationId);
+
+        if (services == null) return 0;
+
+        double total = 0;
+        for (AddOnService s : services) {
+            total += s.getCost();
         }
+        return total;
     }
 }
 
-// Main Class (UC6)
+// Main Class (UC7)
 public class bookmystayapp {
 
     public static void main(String[] args) {
 
-        // Step 1: Setup inventory
-        RoomInventory inventory = new RoomInventory();
-        inventory.addRoomType("Single", 2);
-        inventory.addRoomType("Double", 1);
+        // Assume reservation IDs from UC6
+        String res1 = "SI1";
+        String res2 = "DO2";
 
-        // Step 2: Setup queue
-        BookingRequestQueue queue = new BookingRequestQueue();
-        queue.addRequest(new Reservation("Alice", "Single"));
-        queue.addRequest(new Reservation("Bob", "Single"));
-        queue.addRequest(new Reservation("Charlie", "Single")); // should fail
-        queue.addRequest(new Reservation("David", "Double"));
+        // Step 1: Initialize service manager
+        AddOnServiceManager manager = new AddOnServiceManager();
 
-        // Step 3: Booking service
-        BookingService service = new BookingService(inventory);
+        // Step 2: Create services
+        AddOnService breakfast = new AddOnService("Breakfast", 500);
+        AddOnService wifi = new AddOnService("WiFi Upgrade", 300);
+        AddOnService airportPickup = new AddOnService("Airport Pickup", 1000);
 
-        // Step 4: Process queue (FIFO)
-        while (!queue.isEmpty()) {
-            Reservation r = queue.getNextRequest();
-            service.processRequest(r);
-        }
+        // Step 3: Guest selects services
+        manager.addService(res1, breakfast);
+        manager.addService(res1, wifi);
 
-        // Step 5: Show final state
-        service.displayAllocations();
-        inventory.displayInventory();
+        manager.addService(res2, airportPickup);
+
+        // Step 4: Display services
+        manager.displayServices(res1);
+        manager.displayServices(res2);
+
+        // Step 5: Calculate cost
+        System.out.println("\nTotal Add-On Cost for " + res1 + ": ₹" +
+                manager.calculateTotalCost(res1));
+
+        System.out.println("Total Add-On Cost for " + res2 + ": ₹" +
+                manager.calculateTotalCost(res2));
+
+        // NOTE: No inventory or booking modification here
     }
 }
