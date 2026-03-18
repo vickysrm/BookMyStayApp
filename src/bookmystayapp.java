@@ -1,6 +1,6 @@
 import java.util.*;
 
-// Actor: Reservation (represents booking intent)
+// Reservation (from UC5)
 class Reservation {
     private String guestName;
     private String roomType;
@@ -17,78 +17,153 @@ class Reservation {
     public String getRoomType() {
         return roomType;
     }
+}
 
-    public void display() {
-        System.out.println("Guest: " + guestName + " | Requested Room: " + roomType);
+// Inventory Service
+class RoomInventory {
+    private HashMap<String, Integer> inventory;
+
+    public RoomInventory() {
+        inventory = new HashMap<>();
+    }
+
+    public void addRoomType(String type, int count) {
+        inventory.put(type, count);
+    }
+
+    public int getAvailability(String type) {
+        return inventory.getOrDefault(type, 0);
+    }
+
+    public void decrementRoom(String type) {
+        int current = inventory.getOrDefault(type, 0);
+        if (current > 0) {
+            inventory.put(type, current - 1);
+        }
+    }
+
+    public void displayInventory() {
+        System.out.println("\n--- Current Inventory ---");
+        for (Map.Entry<String, Integer> entry : inventory.entrySet()) {
+            System.out.println(entry.getKey() + " : " + entry.getValue());
+        }
     }
 }
 
-// Actor: Booking Request Queue (FIFO)
+// Booking Request Queue (FIFO)
 class BookingRequestQueue {
+    private Queue<Reservation> queue = new LinkedList<>();
 
-    private Queue<Reservation> queue;
-
-    public BookingRequestQueue() {
-        queue = new LinkedList<>();
+    public void addRequest(Reservation r) {
+        queue.offer(r);
     }
 
-    // Add booking request (enqueue)
-    public void addRequest(Reservation reservation) {
-        queue.offer(reservation);
-        System.out.println("Request added for " + reservation.getGuestName());
+    public Reservation getNextRequest() {
+        return queue.poll(); // dequeue
     }
 
-    // View all requests (without removing)
-    public void displayQueue() {
-        System.out.println("\n--- Booking Request Queue (FIFO Order) ---");
+    public boolean isEmpty() {
+        return queue.isEmpty();
+    }
+}
 
-        if (queue.isEmpty()) {
-            System.out.println("No pending requests.");
+// Booking Service (Core UC6 Logic)
+class BookingService {
+
+    private RoomInventory inventory;
+
+    // Track allocated room IDs globally (uniqueness)
+    private Set<String> allocatedRoomIds;
+
+    // Track room type → allocated room IDs
+    private HashMap<String, Set<String>> allocationMap;
+
+    private int idCounter = 1;
+
+    public BookingService(RoomInventory inventory) {
+        this.inventory = inventory;
+        allocatedRoomIds = new HashSet<>();
+        allocationMap = new HashMap<>();
+    }
+
+    // Generate unique room ID
+    private String generateRoomId(String type) {
+        String id;
+        do {
+            id = type.substring(0, 2).toUpperCase() + idCounter++;
+        } while (allocatedRoomIds.contains(id));
+
+        return id;
+    }
+
+    // Process booking request
+    public void processRequest(Reservation r) {
+        String type = r.getRoomType();
+
+        System.out.println("\nProcessing request for " + r.getGuestName());
+
+        // Step 1: Check availability
+        if (inventory.getAvailability(type) <= 0) {
+            System.out.println("Booking failed: No rooms available for " + type);
             return;
         }
 
-        for (Reservation r : queue) {
-            r.display();
+        // Step 2: Generate unique room ID
+        String roomId = generateRoomId(type);
+
+        // Step 3: Store in global set (uniqueness)
+        allocatedRoomIds.add(roomId);
+
+        // Step 4: Map room type → allocated IDs
+        allocationMap.putIfAbsent(type, new HashSet<>());
+        allocationMap.get(type).add(roomId);
+
+        // Step 5: Update inventory immediately
+        inventory.decrementRoom(type);
+
+        // Step 6: Confirm reservation
+        System.out.println("Booking Confirmed!");
+        System.out.println("Guest: " + r.getGuestName());
+        System.out.println("Room Type: " + type);
+        System.out.println("Allocated Room ID: " + roomId);
+    }
+
+    public void displayAllocations() {
+        System.out.println("\n--- Allocation Summary ---");
+        for (String type : allocationMap.keySet()) {
+            System.out.println(type + " Rooms: " + allocationMap.get(type));
         }
-    }
-
-    // Peek next request (no removal)
-    public Reservation peekNext() {
-        return queue.peek();
-    }
-
-    // Get queue size
-    public int getQueueSize() {
-        return queue.size();
     }
 }
 
-// Main Class (UC5)
+// Main Class (UC6)
 public class bookmystayapp {
 
     public static void main(String[] args) {
 
-        // Step 1: Initialize booking queue
-        BookingRequestQueue bookingQueue = new BookingRequestQueue();
+        // Step 1: Setup inventory
+        RoomInventory inventory = new RoomInventory();
+        inventory.addRoomType("Single", 2);
+        inventory.addRoomType("Double", 1);
 
-        // Step 2: Guests submit booking requests
-        bookingQueue.addRequest(new Reservation("Alice", "Single"));
-        bookingQueue.addRequest(new Reservation("Bob", "Double"));
-        bookingQueue.addRequest(new Reservation("Charlie", "Suite"));
+        // Step 2: Setup queue
+        BookingRequestQueue queue = new BookingRequestQueue();
+        queue.addRequest(new Reservation("Alice", "Single"));
+        queue.addRequest(new Reservation("Bob", "Single"));
+        queue.addRequest(new Reservation("Charlie", "Single")); // should fail
+        queue.addRequest(new Reservation("David", "Double"));
 
-        // Step 3: Display queue (FIFO order)
-        bookingQueue.displayQueue();
+        // Step 3: Booking service
+        BookingService service = new BookingService(inventory);
 
-        // Step 4: Show next request to be processed
-        Reservation next = bookingQueue.peekNext();
-        if (next != null) {
-            System.out.println("\nNext request to process:");
-            next.display();
+        // Step 4: Process queue (FIFO)
+        while (!queue.isEmpty()) {
+            Reservation r = queue.getNextRequest();
+            service.processRequest(r);
         }
 
-        // Step 5: Show queue size
-        System.out.println("\nTotal pending requests: " + bookingQueue.getQueueSize());
-
-        // NOTE: No inventory updates or allocation here (as per UC5)
+        // Step 5: Show final state
+        service.displayAllocations();
+        inventory.displayInventory();
     }
 }
