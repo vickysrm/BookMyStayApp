@@ -1,110 +1,82 @@
-// Version 2.1 - Refactored Implementation
+import java.util.HashMap;
+import java.util.Map;
 
-// Abstract Class
-abstract class Room {
-    private String roomType;
-    private int numberOfBeds;
-    private double pricePerNight;
+// Actor: RoomInventory
+class RoomInventory {
 
-    // Constructor
-    public Room(String roomType, int numberOfBeds, double pricePerNight) {
-        this.roomType = roomType;
-        this.numberOfBeds = numberOfBeds;
-        this.pricePerNight = pricePerNight;
+    private HashMap<String, Integer> inventory;
+
+    // Constructor - initialize inventory
+    public RoomInventory() {
+        inventory = new HashMap<>();
     }
 
-    // Getters (Encapsulation)
-    public String getRoomType() {
-        return roomType;
+    // Register room type with count
+    public void addRoomType(String type, int count) {
+        inventory.put(type, count);
     }
 
-    public int getNumberOfBeds() {
-        return numberOfBeds;
+    // Get availability of a specific room type
+    public int getAvailability(String type) {
+        return inventory.getOrDefault(type, 0);
     }
 
-    public double getPricePerNight() {
-        return pricePerNight;
+    // Update availability (increase or decrease)
+    public void updateAvailability(String type, int change) {
+        if (inventory.containsKey(type)) {
+            int current = inventory.get(type);
+            int updated = current + change;
+
+            if (updated >= 0) {
+                inventory.put(type, updated);
+            } else {
+                System.out.println("Cannot reduce below 0 for " + type);
+            }
+        } else {
+            System.out.println("Room type not found: " + type);
+        }
     }
 
-    // Abstract Method
-    public abstract void displayRoomDetails();
-}
-
-// Single Room Class
-class SingleRoom extends Room {
-
-    public SingleRoom() {
-        super("Single Room", 1, 2000.0);
-    }
-
-    @Override
-    public void displayRoomDetails() {
-        System.out.println("Room Type: " + getRoomType());
-        System.out.println("Beds: " + getNumberOfBeds());
-        System.out.println("Price per Night: ₹" + getPricePerNight());
-    }
-}
-
-// Double Room Class
-class DoubleRoom extends Room {
-
-    public DoubleRoom() {
-        super("Double Room", 2, 3500.0);
-    }
-
-    @Override
-    public void displayRoomDetails() {
-        System.out.println("Room Type: " + getRoomType());
-        System.out.println("Beds: " + getNumberOfBeds());
-        System.out.println("Price per Night: ₹" + getPricePerNight());
+    // Display all inventory
+    public void displayInventory() {
+        System.out.println("\n--- Current Room Inventory ---");
+        for (Map.Entry<String, Integer> entry : inventory.entrySet()) {
+            System.out.println(entry.getKey() + " : " + entry.getValue());
+        }
     }
 }
 
-// Suite Room Class
-class SuiteRoom extends Room {
-
-    public SuiteRoom() {
-        super("Suite Room", 3, 6000.0);
-    }
-
-    @Override
-    public void displayRoomDetails() {
-        System.out.println("Room Type: " + getRoomType());
-        System.out.println("Beds: " + getNumberOfBeds());
-        System.out.println("Price per Night: ₹" + getPricePerNight());
-    }
-}
-
-// Main Class
+// Main class (Version 3.0)
 public class bookmystayapp {
 
     public static void main(String[] args) {
 
-        // Static Availability (No Data Structures)
-        int singleRoomAvailability = 5;
-        int doubleRoomAvailability = 3;
-        int suiteRoomAvailability = 2;
+        // Step 1: Initialize inventory
+        RoomInventory inventory = new RoomInventory();
 
-        // Polymorphism
-        Room single = new SingleRoom();
-        Room doubleRoom = new DoubleRoom();
-        Room suite = new SuiteRoom();
+        // Step 2: Register room types
+        inventory.addRoomType("Single", 10);
+        inventory.addRoomType("Double", 5);
+        inventory.addRoomType("Suite", 2);
 
-        // Display Details
-        System.out.println("===== Welcome to Book My Stay =====\n");
+        // Step 3: Display initial inventory
+        inventory.displayInventory();
 
-        single.displayRoomDetails();
-        System.out.println("Available Rooms: " + singleRoomAvailability);
-        System.out.println("----------------------------------");
+        // Step 4: Check availability
+        System.out.println("\nAvailable Single Rooms: " + inventory.getAvailability("Single"));
 
-        doubleRoom.displayRoomDetails();
-        System.out.println("Available Rooms: " + doubleRoomAvailability);
-        System.out.println("----------------------------------");
+        // Step 5: Update inventory (booking happens)
+        System.out.println("\nBooking 2 Single rooms...");
+        inventory.updateAvailability("Single", -2);
 
-        suite.displayRoomDetails();
-        System.out.println("Available Rooms: " + suiteRoomAvailability);
-        System.out.println("----------------------------------");
+        // Step 6: Display updated inventory
+        inventory.displayInventory();
 
-        System.out.println("\nThank you for using Book My Stay!");
+        // Step 7: Cancel booking (increase count)
+        System.out.println("\nCancelling 1 Single room...");
+        inventory.updateAvailability("Single", +1);
+
+        // Final state
+        inventory.displayInventory();
     }
 }
